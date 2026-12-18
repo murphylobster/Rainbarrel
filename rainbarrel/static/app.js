@@ -97,7 +97,9 @@ async function refresh() {
       <div class="meter"><div style="width:${s.disk_total ? (100 * used) / s.disk_total : 0}%"></div></div></div>`;
 
   const last = s.imports.find((i) => i.finished_at);
-  if (!last) {
+  if (last && cfg.backup_every_months === 0) {
+    $("nextDue").innerHTML = `Whenever you like <span class="muted small">(last backup ${day(last.finished_at)}; reminders are off in Settings)</span>`;
+  } else if (!last) {
     $("nextDue").textContent = "No backups yet — let's do the first one.";
   } else {
     const due = new Date(last.finished_at.replace(" ", "T"));
@@ -187,6 +189,8 @@ async function previewSrc() {
 $("startImport").onclick = () => safely(async () => {
   if (!$("srcPath").value.trim()) throw new Error("Choose the folder with your new photos first.");
   if (!$("label").value.trim() && !confirm("You didn't say whose photos these are. Continue anyway?")) return;
+  if ($("delSrc").checked && /icloud/i.test($("srcPath").value))
+    throw new Error("“Delete after copying” can't be used on an iCloud folder: deleting there can delete the photos from iCloud. Untick it and try again.");
   if ($("delSrc").checked && !confirm("Files in the chosen folder will be deleted after they're safely copied to the drive. Continue?")) return;
   await api("/api/import/start", { source: $("srcPath").value, label: $("label").value, delete_source: $("delSrc").checked });
   watchJob();

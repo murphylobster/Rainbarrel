@@ -77,15 +77,38 @@
     <h1>Back up photos</h1>
     <div class="card">
       <h2>1 · Get the photos onto this computer</h2>
+      <p class="muted small">Pick one. Rainbarrel skips anything already backed up, so overlapping is harmless.</p>
       <details>
-        <summary>From iCloud.com (gets everything, including older photos not on the phone)</summary>
+        <summary>Every backup, the easy way: iCloud for Windows <span class="pill keep">RECOMMENDED</span></summary>
+        <ol>
+          <li>Install <b>iCloud</b> from the Microsoft Store and sign in with the Apple ID. Turn on <b>Photos</b>.
+            If it offers a choice, pick downloading the <b>originals</b>.</li>
+          <li>Wait for it to finish downloading. Your photos appear in File Explorer under <b>iCloud Photos</b>
+            (usually <i>Pictures\iCloud Photos</i>). The PC needs enough free space for the whole library.</li>
+          <li>If the photos show a cloud icon, right-click the folder → <b>Always keep on this device</b>, and wait.</li>
+          <li>Choose that folder below, each time. Only new photos are copied, so repeat backups are quick.</li>
+        </ol>
+        <p class="muted small">Leave “delete after copying” off for this folder: deleting there can delete the photos from iCloud.
+          Rainbarrel won't allow it.</p>
+      </details>
+      <details>
+        <summary>Everything at once, for the first backup: ask Apple for a copy</summary>
+        <ol>
+          <li>Go to <b>privacy.apple.com</b>, sign in, and choose <b>Request a copy of your data</b>.</li>
+          <li>Tick <b>iCloud Photos</b>, choose the largest file size, and submit. Apple emails you when it's ready
+            (usually within a week).</li>
+          <li>Download all the zip files into a <b>Processing</b> folder on the external drive, e.g. <i>E:\Processing</i>
+            (outside the Rainbarrel folder). Don't unzip them; Rainbarrel does that.</li>
+        </ol>
+      </details>
+      <details>
+        <summary>A few recent photos: iCloud.com</summary>
         <ol>
           <li>Go to <b>icloud.com/photos</b> and sign in.</li>
           <li>Select the photos (click the first, Shift-click the last). iCloud allows <b>up to 1,000 at a time</b>.</li>
           <li>Click the <b>⋯ / download</b> button. If it offers a choice, pick <b>Unmodified Originals</b>
             (keeps full quality and the original date).</li>
-          <li>Repeat until done. Save all the downloads (zip files are fine) into a <b>Processing</b> folder on the
-            external drive, e.g. <i>E:\Processing</i> (outside the Rainbarrel folder).</li>
+          <li>Save the downloads (zip files are fine) into the <b>Processing</b> folder.</li>
         </ol>
       </details>
       <details>
@@ -93,19 +116,21 @@
         <ol>
           <li>On the iPhone first: <b>Settings → Photos → Transfer to Mac or PC → Keep Originals</b>.</li>
           <li>If <b>Optimize iPhone Storage</b> is on, the phone only holds small copies of older photos.
-            Use iCloud.com for those instead.</li>
+            Use one of the iCloud ways for those instead.</li>
           <li>Plug in, unlock the phone, tap <b>Trust</b>.</li>
           <li><b>Windows:</b> open the Photos app → Import, or copy the <i>DCIM</i> folder from “Apple iPhone” in File Explorer.
             <b>Mac:</b> open Image Capture and import to a folder.</li>
-          <li>Put them in the same <b>Processing</b> folder on the external drive.</li>
+          <li>Put them in the <b>Processing</b> folder.</li>
         </ol>
       </details>
+      <p class="muted small">Not included in any of these: albums, favorites, captions, edits (you get the originals) and
+        Shared Albums. Your photos and videos themselves are all kept.</p>
     </div>
 
     <div class="card">
       <h2>2 · Choose that folder</h2>
       <div class="row">
-        <input id="srcPath" placeholder="Your Processing folder, e.g.  E:\Processing">
+        <input id="srcPath" placeholder="e.g.  E:\Processing   or   your iCloud Photos folder">
         <button class="secondary" id="browseSrc">Browse…</button>
         <button class="secondary" id="previewSrc">Check folder</button>
       </div>
@@ -254,9 +279,9 @@
     <div class="card">
       <h2>Reminders</h2>
       <div class="setting">
-        <div><b>Remind me to back up every</b></div>
+        <div><b>Remind me to back up every</b><div class="muted small">Back up whenever you like; this only sets the reminder on Home.</div></div>
         <select id="setBackupEvery"><option value="1">month</option><option value="2">2 months</option>
-          <option value="3">3 months (quarterly)</option><option value="6">6 months</option><option value="12">year</option></select>
+          <option value="3">3 months (quarterly)</option><option value="6">6 months</option><option value="12">year</option><option value="0">Never remind me</option></select>
       </div>
       <div class="setting">
         <div><b>Remind me to run a health check every</b></div>

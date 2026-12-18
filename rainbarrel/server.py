@@ -46,7 +46,7 @@ DEFAULTS: dict = {
     "last_version": None,          # to say "updated" once after an update
 }
 CHOICES = {
-    "backup_every_months": {1, 2, 3, 6, 12},
+    "backup_every_months": {0, 1, 2, 3, 6, 12},  # 0 = no reminder
     "health_every_months": {0, 3, 6, 12},
     "dupe_distance": {2, 6, 10},
     "theme": {"system", "light", "dark"},

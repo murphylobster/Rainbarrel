@@ -53,9 +53,10 @@ def date_folder(when: datetime, layout: str) -> Path:
 
 # Version of the index (vault.db) layout. Raise it when a release changes the index, and add the
 # change to MIGRATIONS. Older indexes are backed up, then upgraded in place; photos are never touched.
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 MIGRATIONS: dict[int, list[str]] = {
     2: [],  # 1.1: adds the 'meta' table (created by SCHEMA below)
+    3: [],  # 1.2: adds the 'seen' table (created by SCHEMA below)
 }
 
 
@@ -95,6 +96,14 @@ CREATE TABLE IF NOT EXISTS imports (
     skipped     INTEGER DEFAULT 0,
     errors      INTEGER DEFAULT 0,
     bytes_added INTEGER DEFAULT 0
+);
+-- Fingerprints of files already read in a source folder (path, size, date), so a folder that is
+-- backed up again and again (e.g. iCloud for Windows) only has its new files read in full.
+CREATE TABLE IF NOT EXISTS seen (
+    path   TEXT PRIMARY KEY,
+    size   INTEGER NOT NULL,
+    mtime  REAL NOT NULL,
+    sha256 TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS meta (
     key   TEXT PRIMARY KEY,
@@ -373,6 +382,9 @@ class Library:
             raise ValueError(f"Folder not found: {source}")
         if self.vault.resolve() in [source.resolve(), *source.resolve().parents]:
             raise ValueError("That folder is inside the backup itself. Pick the folder with your new photos.")
+        if delete_source and is_cloud_synced(source):
+            raise ValueError("“Delete after copying” can't be used on an iCloud folder: deleting there can delete "
+                             "the photos from iCloud. Untick it and try again.")
 
         started = now_iso()
         cur = self.db.execute(
@@ -444,18 +456,12 @@ class Library:
             if prog.is_cancelled():
                 return
             members.sort(key=lambda p: (media.kind_of(p) != "image", p.name))
-            try:
-                when, how = media.capture_date(members[0])
-            except Exception:
-                when, how = datetime.fromtimestamp(members[0].stat().st_mtime), "file-date"
-            folder = date_folder(when, layout)
-            pair_key = uuid.uuid4().hex[:12] if len(members) > 1 else None
 
-            # hash first, so we know which ones are new
+            # fingerprint first, so we know which ones are new
             todo = []
             for p in members:
                 try:
-                    digest = media.sha256_file(p, prog.is_cancelled)
+                    digest = self._fingerprint(p, prog, remember=zip_name is None)
                 except InterruptedError:
                     return
                 except OSError as e:
@@ -473,6 +479,12 @@ class Library:
             if not todo:
                 continue
 
+            try:
+                when, how = media.capture_date(members[0])
+            except Exception:
+                when, how = datetime.fromtimestamp(members[0].stat().st_mtime), "file-date"
+            folder = date_folder(when, layout)
+            pair_key = uuid.uuid4().hex[:12] if len(members) > 1 else None
             suffix = self._free_suffix(folder, [p.name for p, _ in todo])
             for p, digest in todo:
                 if prog.is_cancelled():
@@ -517,6 +529,21 @@ class Library:
                     _try_unlink(p)
             prog.message = f"{totals['added']} added, {totals['skipped']} already backed up"
         self.commit()
+
+    def _fingerprint(self, p: Path, prog: Progress, remember: bool) -> str:
+        """SHA-256 of a source file. A file seen before with the same size and date is not read again."""
+        st = p.stat()
+        key = os.path.normcase(str(p.resolve()))
+        if remember:
+            row = self.q("SELECT size, mtime, sha256 FROM seen WHERE path=?", (key,))
+            if row and row[0]["size"] == st.st_size and abs(row[0]["mtime"] - st.st_mtime) < 0.001:
+                return row[0]["sha256"]
+        digest = media.sha256_file(p, prog.is_cancelled)
+        if remember:
+            self.ex("INSERT INTO seen(path, size, mtime, sha256) VALUES(?,?,?,?) ON CONFLICT(path) DO UPDATE SET "
+                    "size=excluded.size, mtime=excluded.mtime, sha256=excluded.sha256",
+                    (key, st.st_size, st.st_mtime, digest))
+        return digest
 
     def _free_suffix(self, folder: Path, names: list[str]) -> str:
         """Pick one suffix ('' or '~2', '~3'…) that is free for every file in a group."""
@@ -1004,6 +1031,12 @@ def _safe_extract(zf: zipfile.ZipFile, dest: Path) -> None:
             os.utime(target, (ts, ts))
         except (ValueError, OverflowError):
             pass
+
+
+def is_cloud_synced(folder: Path) -> bool:
+    """True for folders kept in sync with iCloud, where deleting a file can delete it from iCloud too."""
+    parts = [x.lower() for x in Path(folder).resolve().parts]
+    return any("icloud" in x for x in parts)
 
 
 def _wanted_kind(p: Path, options: dict | None) -> str | None:

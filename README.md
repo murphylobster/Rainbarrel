@@ -2,7 +2,9 @@
 
 # Rainbarrel
 
-Back up iPhone / iCloud photos to an external drive, once a quarter, with a simple point-and-click app.
+A lightweight, point-and-click way to keep your own copy of iPhone / iCloud photos on an external drive, so an iCloud
+outage, a locked account or an accidental delete can't take them with it. Back up whenever you like; Rainbarrel
+only adds what's new and can remind you when it's been a while.
 
 ![Rainbarrel screens](screenshots/00%20Overview.png)
 
@@ -53,18 +55,35 @@ update, instead of risking it. Settings added in a new version start at their de
 
 If this project is on GitHub, every push also builds Rainbarrel automatically (Actions tab → latest run → *Rainbarrel-windows* zip; unzip and run `Rainbarrel.exe`).
 
-## Every quarter
-1. Copy the new photos into a **Processing** folder on the external drive, e.g. `E:\Processing`
-   (keep it outside the `Rainbarrel` folder). The app's *Back up photos* page has step-by-step help:
-   - **iCloud.com**: select up to 1,000 at a time → Download → **Unmodified Originals**. Zip files are fine.
+## Each backup
+1. **Get the photos onto the computer.** The *Back up photos* page has step-by-step help for each way:
+   - **iCloud for Windows** (best for repeat backups): turn on *Photos* with *Download originals*; photos land in
+     the *iCloud Photos* folder and stay up to date. Point Rainbarrel at that folder every time. Only new photos
+     are read in full, so repeat backups of a large folder are quick.
+   - **First full backup** of a big library: ask Apple for a copy of your data at privacy.apple.com
+     (*Request a copy of your data* → iCloud Photos). Apple emails download links, usually within a week; Rainbarrel
+     takes the `.zip` files as they are.
+   - **iCloud.com**: up to 1,000 at a time → Download → **Unmodified Originals**. Good for a handful of recent photos.
    - **Cable**: on the phone, set *Settings → Photos → Transfer to Mac or PC → **Keep Originals*** first.
-2. Open Rainbarrel → **Back up photos** → pick `E:\Processing` → say whose photos → **Start backup**.
-   - Photos already in the vault are skipped; only new ones are added.
-   - Tick *delete after copying* to empty the Processing folder as it goes.
+   Downloads from iCloud.com, Apple's data copy or a cable go into a **Processing** folder on the external drive,
+   e.g. `E:\Processing` (keep it outside the `Rainbarrel` folder).
+2. Open Rainbarrel → **Back up photos** → pick the folder → say whose photos → **Start backup**.
+   - Photos already in the backup are skipped; only new ones are added.
+   - *Delete after copying* empties a Processing folder as it goes. It's refused for iCloud folders, because
+     deleting there can delete the photos from iCloud too.
 3. Repeat for the other phone/account.
 4. (Optional) **Find duplicates** → review look-alikes → **Remove selected**.
 5. Once or twice a year: **Health check**. Home reminds you (timing is in Settings).
 6. (Optional) **Second copy** → **Update second copy**, if you keep a second drive.
+
+How often is up to you: Settings → *Remind me to back up every* 1, 2, 3, 6 or 12 months, or never. Home shows
+the newest photo already backed up for each person, so you know where to start downloading next time.
+
+## What isn't kept
+Rainbarrel keeps the **photo and video files** (with their dates and the information inside them). It doesn't keep
+things that live only in the Photos app or iCloud: albums, favourites, hidden status, captions, people/face names,
+and Memories. Edited photos are kept as the **original** (what *Unmodified Originals* / *Keep Originals* give you).
+Shared Albums aren't part of your iCloud Photos download; save anything you want from them first.
 
 Browse the backup any time in File Explorer: `E:\Rainbarrel\Library`.
 
