@@ -6,7 +6,7 @@ Back up iPhone / iCloud photos to an external drive, once a quarter, with a simp
 
 ![Rainbarrel screens](screenshots/00%20Overview.png)
 
-More screens in the [`screenshots`](screenshots) folder (sample data).
+More screens (sample data): [First run - choose your drive](screenshots/01%20First%20run%20-%20choose%20your%20drive.png) · [Home](screenshots/02%20Home.png) · [Back up photos](screenshots/03%20Back%20up%20photos.png) · [Backup in progress](screenshots/04%20Backup%20in%20progress.png) · [Backup finished](screenshots/05%20Backup%20finished.png) · [Find duplicates](screenshots/06%20Find%20duplicates.png) · [Removed items](screenshots/07%20Removed%20items.png) · [Health check](screenshots/08%20Health%20check.png) · [Second copy](screenshots/09%20Second%20copy.png) · [History](screenshots/10%20History.png) · [Settings](screenshots/11%20Settings.png) · [Dark mode](screenshots/12%20Dark%20mode.png)
 
 ## What it does
 - **Copies** photos and videos (including iCloud `.zip` downloads) onto the drive, sorted into date folders by when they were taken (`Year/Year-Month` unless you pick another layout in Settings). Drag the Processing folder onto the window, or use Browse.
