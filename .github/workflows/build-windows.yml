@@ -1,0 +1,48 @@
+name: Build Rainbarrel.exe
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: python -m pip install -r requirements.txt pyinstaller pytest
+      - name: Test
+        run: python -m pytest -q tests
+      - name: Build exe
+        run: >
+          python -m PyInstaller --noconfirm --clean --windowed --onedir --name Rainbarrel --icon rainbarrel\static\icon.ico
+          --add-data "rainbarrel\static;rainbarrel\static" --collect-all pillow_heif --collect-all webview
+          --hidden-import tkinter --hidden-import tkinter.filedialog run_rainbarrel.py
+      - name: Smoke test exe
+        shell: pwsh
+        run: |
+          $p = Start-Process dist\Rainbarrel\Rainbarrel.exe -ArgumentList "--browser","--no-browser","--port","8799" -PassThru
+          Start-Sleep -Seconds 15
+          $r = Invoke-WebRequest http://127.0.0.1:8799/ -UseBasicParsing
+          Stop-Process $p.Id
+          if ($r.Content -notmatch "Rainbarrel") { throw "exe did not serve the app" }
+      - name: Zip
+        shell: pwsh
+        run: Compress-Archive -Path dist\Rainbarrel -DestinationPath Rainbarrel-windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Rainbarrel-windows
+          path: Rainbarrel-windows.zip
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: Rainbarrel-windows.zip

@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rainbarrel</title>
+<link rel="icon" href="/static/icon.png">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<aside class="side">
+  <div class="brand"><img class="logo" src="/static/icon.png" alt=""> Rainbarrel</div>
+  <nav>
+    <button data-tab="home" class="active">Home</button>
+    <button data-tab="import">Back up photos</button>
+    <button data-tab="dupes">Find duplicates</button>
+    <button data-tab="quarantine">Removed items</button>
+    <button data-tab="health">Health check</button>
+    <button data-tab="mirror">Second copy</button>
+    <button data-tab="history">History</button>
+    <div class="nav-gap"></div>
+    <button data-tab="settings">Settings</button>
+  </nav>
+  <div class="side-foot" id="driveBadge">No drive selected</div>
+  <button id="quitBtn" class="quit hidden" title="Close Rainbarrel">Quit Rainbarrel</button>
+</aside>
+
+<main>
+  <!-- HOME -->
+  <section id="tab-home" class="tab active">
+    <h1>Home</h1>
+    <div id="libError" class="note warn hidden"></div>
+    <div id="updatedNote" class="note hidden"></div>
+    <div id="noVault" class="card hidden">
+      <h2>Step 1 — Choose your backup drive</h2>
+      <p>Plug in the external drive, then pick it below. Rainbarrel keeps everything in a folder called
+        <b>Rainbarrel</b> on that drive, and remembers it for next time.</p>
+      <div class="row">
+        <input id="vaultPath" placeholder="e.g.  E:\   or   /Volumes/PhotoBackup">
+        <button class="secondary" id="browseVault">Browse…</button>
+        <button id="setVault">Use this drive</button>
+      </div>
+    </div>
+    <div id="haveVault" class="hidden">
+      <div class="stats" id="statTiles"></div>
+      <div class="grid2">
+        <div class="card">
+          <h2>Next backup</h2>
+          <p id="nextDue" class="big"></p>
+          <div id="pullFrom" class="pullfrom hidden"></div>
+          <button id="goImport">Back up photos now →</button>
+        </div>
+        <div class="card">
+          <h2>Whose photos</h2>
+          <table class="plain" id="bySource"></table>
+        </div>
+      </div>
+      <div id="reminders"></div>
+      <div class="card">
+        <h2>Recent backups</h2>
+        <table class="plain" id="importsTable"></table>
+      </div>
+      <div class="card subtle">
+        <div class="row between">
+          <div><b>Backup location:</b> <span id="vaultLoc" class="mono"></span></div>
+          <div class="row">
+            <button class="secondary" id="openVault">Open folder</button>
+            <button class="secondary" id="changeVault">Change drive</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- IMPORT -->
+  <section id="tab-import" class="tab">
+    <h1>Back up photos</h1>
+    <div class="card">
+      <h2>1 · Get the photos onto this computer</h2>
+      <details>
+        <summary>From iCloud.com (gets everything, including older photos not on the phone)</summary>
+        <ol>
+          <li>Go to <b>icloud.com/photos</b> and sign in.</li>
+          <li>Select the photos (click the first, Shift-click the last). iCloud allows <b>up to 1,000 at a time</b>.</li>
+          <li>Click the <b>⋯ / download</b> button. If it offers a choice, pick <b>Unmodified Originals</b>
+            (keeps full quality and the original date).</li>
+          <li>Repeat until done. Save all the downloads (zip files are fine) into a <b>Processing</b> folder on the
+            external drive, e.g. <i>E:\Processing</i> (outside the Rainbarrel folder).</li>
+        </ol>
+      </details>
+      <details>
+        <summary>From the iPhone with a cable</summary>
+        <ol>
+          <li>On the iPhone first: <b>Settings → Photos → Transfer to Mac or PC → Keep Originals</b>.</li>
+          <li>If <b>Optimize iPhone Storage</b> is on, the phone only holds small copies of older photos.
+            Use iCloud.com for those instead.</li>
+          <li>Plug in, unlock the phone, tap <b>Trust</b>.</li>
+          <li><b>Windows:</b> open the Photos app → Import, or copy the <i>DCIM</i> folder from “Apple iPhone” in File Explorer.
+            <b>Mac:</b> open Image Capture and import to a folder.</li>
+          <li>Put them in the same <b>Processing</b> folder on the external drive.</li>
+        </ol>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2>2 · Choose that folder</h2>
+      <div class="row">
+        <input id="srcPath" placeholder="Your Processing folder, e.g.  E:\Processing">
+        <button class="secondary" id="browseSrc">Browse…</button>
+        <button class="secondary" id="previewSrc">Check folder</button>
+      </div>
+      <p class="muted small">Tip: in File Explorer, Shift + right-click the folder → <b>Copy as path</b>, then paste it here.</p>
+      <div id="previewOut" class="note hidden"></div>
+    </div>
+
+    <div class="card">
+      <h2>3 · Whose photos are these?</h2>
+      <div class="row">
+        <input id="label" list="labelList" placeholder="e.g. My iPhone, Wife's iPhone">
+        <datalist id="labelList"></datalist>
+      </div>
+      <label class="check"><input type="checkbox" id="delSrc">
+        After each file is safely copied and checked, delete it from the folder above
+        <span class="muted">(only the downloaded copies on this computer — never touches iCloud or the phone)</span></label>
+    </div>
+
+    <div class="card">
+      <h2>4 · Start</h2>
+      <p class="muted">Photos already on the drive are skipped automatically, so re-importing the same folder is harmless.</p>
+      <button id="startImport" class="large">Start backup</button>
+    </div>
+  </section>
+
+  <!-- DUPLICATES -->
+  <section id="tab-dupes" class="tab">
+    <h1>Find duplicates</h1>
+    <div class="card">
+      <p><b>Identical files</b> are never copied twice — that happens automatically during backup.
+        This page finds <b>look-alike</b> photos: the same picture saved twice (e.g. one from each phone,
+        or a copy sent by text), resized copies, and burst shots.</p>
+      <div class="row">
+        <label>How alike?</label>
+        <select id="distance">
+          <option value="2">Near-identical only</option>
+          <option value="6" selected>Same photo, different copy (recommended)</option>
+          <option value="10">Also very similar shots (bursts)</option>
+        </select>
+        <button id="scanDupes">Scan for duplicates</button>
+      </div>
+    </div>
+    <div id="dupesSummary" class="hidden card sticky">
+      <div class="row between">
+        <div id="dupesCount"></div>
+        <div class="row">
+          <button class="secondary" id="selectAllSuggested">Select all suggested</button>
+          <button class="secondary" id="clearSel">Clear</button>
+          <button class="danger" id="removeSel">Remove selected</button>
+        </div>
+      </div>
+      <p class="muted small">The best copy in each group is marked <span class="pill keep">KEEP</span>.
+        Click any photo to toggle it. Removed photos go to <b>Removed items</b> first and can be restored.
+        Live Photo videos move with their photo.</p>
+    </div>
+    <div id="groups"></div>
+    <div id="moreGroups" class="center hidden"><button class="secondary" id="showMore">Show more</button></div>
+  </section>
+
+  <!-- QUARANTINE -->
+  <section id="tab-quarantine" class="tab">
+    <h1>Removed items</h1>
+    <p class="muted">Duplicates you remove are parked here (still on the drive) so mistakes can be undone.
+      When you're happy, delete a batch permanently to free the space. Deleted photos stay recognised,
+      so they won't be backed up again next time.</p>
+    <div id="batches"></div>
+  </section>
+
+  <!-- SECOND COPY -->
+  <section id="tab-mirror" class="tab">
+    <h1>Second copy</h1>
+    <div class="card">
+      <p>One drive is still only one copy. Drives fail, get dropped, or get lost. A second drive, kept somewhere
+        else (at work, or with family), protects you from that.</p>
+      <p>Rainbarrel copies the whole backup to the second drive: only what changed since last time, each file
+        checked after copying. Photos you deleted for good are removed there too, so the two drives match.
+        The second drive works on its own: if the main drive fails, open the second one in Rainbarrel.</p>
+    </div>
+    <div class="card">
+      <h2>Second drive</h2>
+      <div class="row">
+        <input id="mirrorPath" placeholder="e.g.  F:\">
+        <button class="secondary" id="browseMirror">Browse…</button>
+        <button id="runMirror">Update second copy</button>
+      </div>
+      <p id="lastMirror" class="muted small"></p>
+    </div>
+  </section>
+
+  <!-- HISTORY -->
+  <section id="tab-history" class="tab">
+    <h1>History</h1>
+    <div class="card">
+      <h2>Every backup</h2>
+      <div class="scroll"><table class="plain" id="historyImports"></table></div>
+    </div>
+    <div class="card">
+      <h2>Other activity</h2>
+      <div class="scroll"><table class="plain" id="historyEvents"></table></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="tab-settings" class="tab">
+    <h1>Settings</h1>
+    <p class="muted">Changes are saved as you make them.</p>
+
+    <div class="card">
+      <h2>Backup drive</h2>
+      <div class="row between">
+        <div><span id="setVaultLoc" class="mono">No drive selected</span></div>
+        <div class="row">
+          <button class="secondary" id="setOpenVault">Open folder</button>
+          <button class="secondary" id="setChangeVault">Change drive</button>
+        </div>
+      </div>
+      <div class="setting">
+        <div><b>Folder layout</b><div class="muted small">How photos are sorted into folders by the date they were taken.
+          Saved on the drive, so every computer uses the same layout.</div></div>
+        <div class="row"><select id="setLayout"></select><button class="secondary" id="applyLayout">Apply</button></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Backing up</h2>
+      <div class="setting">
+        <div><b>Start with this folder</b><div class="muted small">Leave empty to use the folder you used last time.</div></div>
+        <div class="row"><input id="setDefaultSource" placeholder="e.g.  E:\Processing"><button class="secondary" id="browseDefaultSource">Browse…</button></div>
+      </div>
+      <div class="setting">
+        <div><b>Whose photos</b><div class="muted small">Names offered on the Back up page.</div></div>
+        <div>
+          <div id="labelChips" class="chips"></div>
+          <div class="row"><input id="newLabel" placeholder="Add a name, e.g. Wife's iPhone"><button class="secondary" id="addLabel">Add</button></div>
+        </div>
+      </div>
+      <label class="check"><input type="checkbox" id="setDelSrc">
+        <span><b>Tick “delete after copying” by default</b><br><span class="muted small">Empties the Processing folder as each file is safely copied.</span></span></label>
+      <label class="check"><input type="checkbox" id="setVideos">
+        <span><b>Back up videos</b><br><span class="muted small">Includes the moving part of Live Photos. Recommended.</span></span></label>
+      <label class="check"><input type="checkbox" id="setSkipPng">
+        <span><b>Skip PNG images</b><br><span class="muted small">iPhone screenshots are PNG files. Note: saved images and
+          some edited photos can be PNG too.</span></span></label>
+    </div>
+
+    <div class="card">
+      <h2>Reminders</h2>
+      <div class="setting">
+        <div><b>Remind me to back up every</b></div>
+        <select id="setBackupEvery"><option value="1">month</option><option value="2">2 months</option>
+          <option value="3">3 months (quarterly)</option><option value="6">6 months</option><option value="12">year</option></select>
+      </div>
+      <div class="setting">
+        <div><b>Remind me to run a health check every</b></div>
+        <select id="setHealthEvery"><option value="3">3 months</option><option value="6">6 months</option>
+          <option value="12">year</option><option value="0">Never remind me</option></select>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Duplicates</h2>
+      <div class="setting">
+        <div><b>Default “How alike?”</b></div>
+        <select id="setDistance"><option value="2">Near-identical only</option>
+          <option value="6">Same photo, different copy (recommended)</option><option value="10">Also very similar shots (bursts)</option></select>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Appearance</h2>
+      <div class="setting">
+        <div><b>Theme</b></div>
+        <select id="setTheme"><option value="system">Same as Windows</option><option value="light">Light</option><option value="dark">Dark</option></select>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>About Rainbarrel</h2>
+      <table class="plain" id="aboutTable"></table>
+      <p class="muted small">Updating Rainbarrel replaces only the program. Your settings, history and photos are kept.</p>
+      <div class="row">
+        <button class="secondary" id="openLog">Show log file</button>
+        <button class="secondary" id="resetSettings">Reset settings to defaults</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- HEALTH -->
+  <section id="tab-health" class="tab">
+    <h1>Health check</h1>
+    <div class="card">
+      <p>Re-reads every file on the drive and confirms it is exactly what was backed up — catches
+        drive errors, accidental deletes, and damaged files. Recommended once or twice a year.
+        Takes a while for a large library (roughly 1 hour per 300&nbsp;GB on a USB 3 drive).</p>
+      <p id="lastVerify" class="muted"></p>
+      <button id="runVerify">Run health check</button>
+    </div>
+    <div id="verifyOut"></div>
+  </section>
+</main>
+
+<!-- progress overlay -->
+<div id="jobPanel" class="job hidden">
+  <div class="job-box">
+    <h2 id="jobTitle"></h2>
+    <p id="jobPhase" class="muted"></p>
+    <div class="bar"><div id="jobBar"></div></div>
+    <p id="jobCount" class="small"></p>
+    <pre id="jobLog"></pre>
+    <div id="jobResult"></div>
+    <div class="row end">
+      <button class="secondary" id="jobCancel">Cancel</button>
+      <button id="jobClose" class="hidden">Done</button>
+    </div>
+  </div>
+</div>
+
+<div id="viewer" class="viewer hidden"><img id="viewerImg" alt=""><div id="viewerCap"></div></div>
+<div id="toast" class="toast hidden"></div>
+<div id="dropZone" class="dropzone hidden"><div>Drop the folder to back it up</div></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

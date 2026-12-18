@@ -1,1 +1,93 @@
+<img src="logo.png" width="96" align="right" alt="Rainbarrel logo">
+
 # Rainbarrel
+
+Back up iPhone / iCloud photos to an external drive, once a quarter, with a simple point-and-click app.
+
+![Rainbarrel screens](screenshots/00%20Overview.png)
+
+More screens in the [`screenshots`](screenshots) folder (sample data).
+
+## What it does
+- **Copies** photos and videos (including iCloud `.zip` downloads) onto the drive, sorted into date folders by when they were taken (`Year/Year-Month` unless you pick another layout in Settings). Drag the Processing folder onto the window, or use Browse.
+- **Checks every copy.** It reads each file back from the drive and compares it to the original before counting it as done.
+- **Never stores the same file twice.** Anything already on the drive is skipped, so importing the same folder again does no harm.
+- **Finds look-alike duplicates**, such as the same photo on both phones, a copy sent by text, or resized copies. You review them side by side before anything is removed.
+- **Removed items can be undone.** Duplicates go to a *Removed items* area first. Files you later delete for good are still remembered, so they won't come back in a future backup.
+- **Health check:** re-reads the whole drive to catch missing or damaged files.
+- **Second copy:** keeps a matching copy on a second drive, copying only what changed.
+- **Settings and History:** folder layout, default folder, names, file types, reminders, theme; a log of every backup and change.
+- **Read-only toward iCloud and your phones.** It never deletes anything there.
+
+## One-time setup (Windows)
+**Option A — install Rainbarrel (recommended)**
+1. Install Python from https://www.python.org/downloads/ (tick **"Add python.exe to PATH"**). Only needed for this step.
+2. Double-click **`Install or Update Rainbarrel (Windows).bat`** and wait a few minutes.
+3. Done: a **Rainbarrel** shortcut appears on your Desktop and in the Start menu
+   (right-click it in Start → *Pin to taskbar* if you like). You can delete the download folder and Python.
+   - First launch: if Windows shows *"Windows protected your PC"*, click **More info → Run anyway** (the exe isn't code-signed).
+   - If **Smart App Control** blocks it, there's no "allow this one app" option. Either turn Smart App Control off
+     (Windows Security → App & browser control → Smart App Control settings; on many PCs it can't be turned back on
+     without resetting Windows), or use Option B below.
+   - Rainbarrel opens in its own window, like any program. Close the window to quit (if a backup is running, it asks first and stops safely).
+   - The program lives in `%LOCALAPPDATA%\Rainbarrel\app` (log file: `%LOCALAPPDATA%\Rainbarrel\rainbarrel.log`). To remove it, run `Uninstall Rainbarrel (Windows).bat`
+     (your photos are not touched).
+
+**Option B — run without building**
+Double-click **`Start Rainbarrel (Windows).bat`** (Mac: `Start Rainbarrel (Mac).command`). Needs Python installed; a console window stays open behind the app.
+
+Then, on **Home**, choose your external drive.
+
+## Updating Rainbarrel
+1. Unzip the new version.
+2. Close Rainbarrel, then double-click **`Install or Update Rainbarrel (Windows).bat`**.
+
+What's replaced: only the program in `%LOCALAPPDATA%\Rainbarrel\app`.
+What's kept: your photos and their index (on the drive), your settings (`%USERPROFILE%\.rainbarrel.json`),
+history, and the log. The new version is put in place only after it's fully copied, and the previous version is kept:
+**`Roll back Rainbarrel (Windows).bat`** switches back to it (run it again to switch forward).
+
+If an update changes the drive's index, Rainbarrel first saves a copy of it next to it
+(`vault.db.before-upgrade-v…`). A computer with an older Rainbarrel then refuses to open that drive, with a message to
+update, instead of risking it. Settings added in a new version start at their defaults; your existing settings are kept.
+
+If this project is on GitHub, every push also builds Rainbarrel automatically (Actions tab → latest run → *Rainbarrel-windows* zip; unzip and run `Rainbarrel.exe`).
+
+## Every quarter
+1. Copy the new photos into a **Processing** folder on the external drive, e.g. `E:\Processing`
+   (keep it outside the `Rainbarrel` folder). The app's *Back up photos* page has step-by-step help:
+   - **iCloud.com**: select up to 1,000 at a time → Download → **Unmodified Originals**. Zip files are fine.
+   - **Cable**: on the phone, set *Settings → Photos → Transfer to Mac or PC → **Keep Originals*** first.
+2. Open Rainbarrel → **Back up photos** → pick `E:\Processing` → say whose photos → **Start backup**.
+   - Photos already in the vault are skipped; only new ones are added.
+   - Tick *delete after copying* to empty the Processing folder as it goes.
+3. Repeat for the other phone/account.
+4. (Optional) **Find duplicates** → review look-alikes → **Remove selected**.
+5. Once or twice a year: **Health check**. Home reminds you (timing is in Settings).
+6. (Optional) **Second copy** → **Update second copy**, if you keep a second drive.
+
+Browse the backup any time in File Explorer: `E:\Rainbarrel\Library`.
+
+## Tagging photos (later, optional)
+If you later use a tagging app such as digiKam on `E:\Rainbarrel\Library`, set it to save tags in **XMP sidecar
+files only** (it must not change the photo files). Rainbarrel moves those `.xmp` files with their photo and the
+health check ignores them. Don't delete, move or rename photos in the other app.
+
+## What's on the drive
+```
+Rainbarrel/
+  Library/2026/2026-03/IMG_1234.HEIC   ← your photos (normal files; open them with anything;
+                                          folder layout set in Settings)
+  Quarantine/…                         ← removed duplicates, until you delete them for good
+  vault.db                             ← index (don't delete)
+```
+If two different photos have the same name (common with two iPhones), the second one is saved as `IMG_1234~2.HEIC`. Neither is overwritten.
+
+## For developers
+```
+pip install -r requirements.txt pytest
+# build/install the exe (on Windows): run "Install or Update Rainbarrel (Windows).bat"
+python -m pytest tests
+python -m rainbarrel            # app window
+python -m rainbarrel --browser  # in the web browser (--port 8765 --no-browser)
+```
