@@ -481,6 +481,9 @@ async function loadSettings() {
     if (r.layout) $("setLayout").value = r.layout;
     $("setLayout").disabled = $("applyLayout").disabled = !r.layout;
     $("setLayout").dataset.current = r.layout || "";
+    $("setSplit").checked = !!r.split_media;
+    $("setSplit").disabled = !r.layout;
+    $("setSplit").dataset.current = r.split_media ? "1" : "0";
     $("setDefaultSource").value = c.default_source || "";
     $("setDelSrc").checked = c.delete_source_default;
     $("setVideos").checked = c.include_videos;
@@ -530,12 +533,15 @@ $("setDistance").onchange = () => { $("distance").value = $("setDistance").value
 $("setTheme").onchange = () => saveSetting({ theme: $("setTheme").value });
 $("applyLayout").onclick = () => safely(async () => {
   const layout = $("setLayout").value;
-  if (layout === $("setLayout").dataset.current) return toast("That's already the layout.");
-  const label = $("setLayout").selectedOptions[0].textContent;
+  const split = $("setSplit").checked;
+  if (layout === $("setLayout").dataset.current && (split ? "1" : "0") === $("setSplit").dataset.current)
+    return toast("That's already the layout.");
+  const label = $("setLayout").selectedOptions[0].textContent + (split ? " \\ Pictures, Videos, Live Photo clips" : "");
   if (!confirm(`Move every photo on the drive into the new folders (${label})?\n\nNothing is deleted or copied, only moved. ` +
     "It can take a while on a large backup. If you use a second copy, update it afterwards.")) return;
-  await api("/api/layout", { layout });
+  await api("/api/layout", { layout, split_media: split });
   $("setLayout").dataset.current = layout;
+  $("setSplit").dataset.current = split ? "1" : "0";
   watchJob();
 });
 $("openLog").onclick = () => safely(() => api("/api/open-log", {}));

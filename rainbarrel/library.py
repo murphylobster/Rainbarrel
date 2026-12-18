@@ -51,6 +51,20 @@ def date_folder(when: datetime, layout: str) -> Path:
         return Path(f"{when:%Y}")
     return Path(f"{when:%Y}") / f"{when:%Y-%m}"
 
+
+# With "split" on, each date folder gets these subfolders. Live Photo motion clips (the short .MOV
+# that goes with a photo) get their own, so Videos holds only real videos.
+PICTURES, VIDEOS, LIVE_CLIPS = "Pictures", "Videos", "Live Photo clips"
+
+
+def media_folder(when: datetime, layout: str, split: bool, kind: str, live_clip: bool) -> Path:
+    folder = date_folder(when, layout)
+    if not split:
+        return folder
+    if kind != "video":
+        return folder / PICTURES
+    return folder / (LIVE_CLIPS if live_clip else VIDEOS)
+
 # Version of the index (vault.db) layout. Raise it when a release changes the index, and add the
 # change to MIGRATIONS. Older indexes are backed up, then upgraded in place; photos are never touched.
 SCHEMA_VERSION = 3
@@ -221,6 +235,8 @@ class Library:
         self.db.commit()
         if not self.get_meta("library_id"):
             self.set_meta("library_id", uuid.uuid4().hex)
+        if not existed:  # new drives split photos and videos; older ones keep their folders until changed
+            self.set_meta("split_media", "1")
 
     def _stored_version(self) -> int:
         """0 = new index, 1 = from before versions were recorded (1.0), else the recorded version."""
@@ -250,6 +266,10 @@ class Library:
     def layout(self) -> str:
         v = self.get_meta("layout", DEFAULT_LAYOUT)
         return v if v in LAYOUTS else DEFAULT_LAYOUT
+
+    @property
+    def split_media(self) -> bool:
+        return self.get_meta("split_media", "0") == "1"
 
     # ------------------------------------------------------------ helpers
     def close(self) -> None:
@@ -450,7 +470,7 @@ class Library:
         prog.phase = f"Copying from {zip_name}" if zip_name else "Copying to backup drive"
         prog.done, prog.total = 0, len(files)
         pending_commit = 0
-        layout = self.layout
+        layout, split = self.layout, self.split_media
 
         for members in groups.values():
             if prog.is_cancelled():
@@ -483,14 +503,15 @@ class Library:
                 when, how = media.capture_date(members[0])
             except Exception:
                 when, how = datetime.fromtimestamp(members[0].stat().st_mtime), "file-date"
-            folder = date_folder(when, layout)
+            has_photo = any(media.kind_of(m) == "image" for m in members)
+            folders = {p: media_folder(when, layout, split, media.kind_of(p), has_photo) for p, _ in todo}
             pair_key = uuid.uuid4().hex[:12] if len(members) > 1 else None
-            suffix = self._free_suffix(folder, [p.name for p, _ in todo])
+            suffix = self._free_suffix([(folders[p], p.name) for p, _ in todo])
             for p, digest in todo:
                 if prog.is_cancelled():
                     return
                 name = _with_suffix(p.name, suffix)
-                rel = folder / name
+                rel = folders[p] / name
                 dest = self.lib_dir / rel
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 part = dest.with_name(dest.name + ".partial")
@@ -545,13 +566,13 @@ class Library:
                     (key, st.st_size, st.st_mtime, digest))
         return digest
 
-    def _free_suffix(self, folder: Path, names: list[str]) -> str:
-        """Pick one suffix ('' or '~2', '~3'…) that is free for every file in a group."""
+    def _free_suffix(self, targets: list[tuple[Path, str]]) -> str:
+        """Pick one suffix ('' or '~2', '~3'…) that is free for every file in a group (folder, name)."""
         n = 1
         while True:
             suffix = "" if n == 1 else f"~{n}"
             clash = False
-            for name in names:
+            for folder, name in targets:
                 rel = (folder / _with_suffix(name, suffix)).as_posix()
                 if (self.lib_dir / rel).exists() or self.q("SELECT 1 FROM files WHERE rel_path=?", (rel,)):
                     clash = True
@@ -561,12 +582,15 @@ class Library:
             n += 1
 
     # ------------------------------------------------------------ change folder layout
-    def reorganize(self, layout: str, prog: Progress) -> dict:
+    def reorganize(self, layout: str, prog: Progress, split: bool | None = None) -> dict:
         """Move every file (including removed items) into the folders of a new layout.
         Safe to cancel and run again: each move is recorded as it happens."""
         if layout not in LAYOUTS:
             raise ValueError("Unknown folder layout.")
+        if split is None:
+            split = self.split_media
         self.set_meta("layout", layout)
+        self.set_meta("split_media", "1" if split else "0")
         rows = self.q("SELECT * FROM files WHERE status IN ('active','quarantined') ORDER BY id")
         groups: dict = defaultdict(list)
         for r in rows:
@@ -578,8 +602,9 @@ class Library:
             if prog.is_cancelled():
                 break
             when = datetime.fromisoformat(members[0]["taken_at"])
-            folder = date_folder(when, layout)
-            if all(Path(m["rel_path"]).parent == folder for m in members):
+            has_photo = any(m["kind"] == "image" for m in members)
+            target = {m["id"]: media_folder(when, layout, split, m["kind"], has_photo) for m in members}
+            if all(Path(m["rel_path"]).parent == target[m["id"]] for m in members):
                 prog.done += len(members)
                 continue
             own = {m["id"] for m in members}
@@ -588,7 +613,7 @@ class Library:
                 suffix = "" if n == 1 else f"~{n}"
                 clash = False
                 for m in members:
-                    rel = (folder / _with_suffix(m["orig_name"], suffix)).as_posix()
+                    rel = (target[m["id"]] / _with_suffix(m["orig_name"], suffix)).as_posix()
                     other = self.q("SELECT id FROM files WHERE rel_path=? AND status!='deleted'", (rel,))
                     if any(o["id"] not in own for o in other) or (
                         (self.lib_dir / rel).exists() and rel != m["rel_path"]
@@ -599,7 +624,7 @@ class Library:
                     break
                 n += 1
             for m in members:
-                rel = (folder / _with_suffix(m["orig_name"], suffix)).as_posix()
+                rel = (target[m["id"]] / _with_suffix(m["orig_name"], suffix)).as_posix()
                 src = self.path_of(m)
                 base = self.lib_dir if m["status"] == "active" else self.q_dir / m["batch"]
                 dst = base / rel
@@ -619,7 +644,8 @@ class Library:
         self.commit()
         _prune_empty_dirs(self.lib_dir)
         _prune_empty_dirs(self.q_dir)
-        self.log_event("reorganize", f"New layout {LAYOUTS[layout]}: {moved} files moved")
+        how = LAYOUTS[layout] + (" with Pictures / Videos / Live Photo clips" if split else "")
+        self.log_event("reorganize", f"New layout {how}: {moved} files moved")
         return {"moved": moved, "cancelled": prog.is_cancelled()}
 
     # ------------------------------------------------------------ second copy

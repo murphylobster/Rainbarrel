@@ -11,7 +11,7 @@ only adds what's new and can remind you when it's been a while.
 More screens (sample data): [First run - choose your drive](screenshots/01%20First%20run%20-%20choose%20your%20drive.png) · [Home](screenshots/02%20Home.png) · [Back up photos](screenshots/03%20Back%20up%20photos.png) · [Backup in progress](screenshots/04%20Backup%20in%20progress.png) · [Backup finished](screenshots/05%20Backup%20finished.png) · [Find duplicates](screenshots/06%20Find%20duplicates.png) · [Removed items](screenshots/07%20Removed%20items.png) · [Health check](screenshots/08%20Health%20check.png) · [Second copy](screenshots/09%20Second%20copy.png) · [History](screenshots/10%20History.png) · [Settings](screenshots/11%20Settings.png) · [Dark mode](screenshots/12%20Dark%20mode.png)
 
 ## What it does
-- **Copies** photos and videos (including iCloud `.zip` downloads) onto the drive, sorted into date folders by when they were taken (`Year/Year-Month` unless you pick another layout in Settings). Drag the Processing folder onto the window, or use Browse.
+- **Copies** photos and videos (including iCloud `.zip` downloads) onto the drive, sorted into date folders by when they were taken (`Year/Year-Month` unless you pick another layout in Settings). Each month has **Pictures**, **Videos** and **Live Photo clips** folders, so Videos holds only real videos (Settings → *Separate photos and videos*). Drag the Processing folder onto the window, or use Browse.
 - **Checks every copy.** It reads each file back from the drive and compares it to the original before counting it as done.
 - **Never stores the same file twice.** Anything already on the drive is skipped, so importing the same folder again does no harm.
 - **Finds look-alike duplicates**, such as the same photo on both phones, a copy sent by text, or resized copies. You review them side by side before anything is removed.
@@ -48,6 +48,10 @@ What's replaced: only the program in `%LOCALAPPDATA%\Rainbarrel\app`.
 What's kept: your photos and their index (on the drive), your settings (`%USERPROFILE%\.rainbarrel.json`),
 history, and the log. The new version is put in place only after it's fully copied, and the previous version is kept:
 **`Roll back Rainbarrel (Windows).bat`** switches back to it (run it again to switch forward).
+
+**Updating from 1.2 or older:** your drive keeps its current folders. To get Pictures / Videos / Live Photo clips,
+go to Settings → tick *Separate photos and videos* → **Apply**. Files are moved, not copied; update your second copy
+afterwards.
 
 If an update changes the drive's index, Rainbarrel first saves a copy of it next to it
 (`vault.db.before-upgrade-v…`). A computer with an older Rainbarrel then refuses to open that drive, with a message to
@@ -95,8 +99,9 @@ health check ignores them. Don't delete, move or rename photos in the other app.
 ## What's on the drive
 ```
 Rainbarrel/
-  Library/2026/2026-03/IMG_1234.HEIC   ← your photos (normal files; open them with anything;
-                                          folder layout set in Settings)
+  Library/2026/2026-03/Pictures/IMG_1234.HEIC          ← your photos (normal files; open them
+  Library/2026/2026-03/Videos/IMG_1300.MOV                with anything; layout set in Settings)
+  Library/2026/2026-03/Live Photo clips/IMG_1234.MOV    ← the moving part of a Live Photo
   Quarantine/…                         ← removed duplicates, until you delete them for good
   vault.db                             ← index (don't delete)
 ```

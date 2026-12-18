@@ -270,6 +270,7 @@ def make_handler(app: App):
                     return self._json({
                         "settings": {k: app.settings[k] for k in USER_SETTINGS},
                         "layout": app.lib.layout if app.lib else None,
+                        "split_media": app.lib.split_media if app.lib else None,
                         "layouts": LAYOUTS,
                         "about": app.about(),
                     })
@@ -429,11 +430,12 @@ def make_handler(app: App):
             if path == "/api/layout":
                 lib = self._need_lib()
                 layout = body.get("layout")
+                split = bool(body.get("split_media", lib.split_media))
                 if layout not in LAYOUTS:
                     raise ValueError("Unknown folder layout.")
-                if layout == lib.layout:
+                if layout == lib.layout and split == lib.split_media:
                     return self._json({"ok": True, "unchanged": True})
-                app.start_job("Changing folder layout", lambda p: lib.reorganize(layout, p))
+                app.start_job("Changing folder layout", lambda p: lib.reorganize(layout, p, split))
                 return self._json({"ok": True})
 
             if path == "/api/mirror":

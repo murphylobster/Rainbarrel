@@ -13,6 +13,7 @@ from tests.test_library import make_mov, make_photo, run_import
 @pytest.fixture
 def lib(tmp_path):
     lib = Library(tmp_path / "drive" / "Rainbarrel")
+    lib.set_meta("split_media", "0")  # these tests check the date folders on their own
     yield lib
     lib.close()
 

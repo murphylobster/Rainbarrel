@@ -86,3 +86,43 @@ def test_reminder_can_be_turned_off(tmp_path, monkeypatch):
     app = server.App()
     app.update_settings({"backup_every_months": 0})
     assert json.loads((tmp_path / "settings.json").read_text())["backup_every_months"] == 0
+
+
+def test_new_drive_splits_photos_videos_and_live_clips(lib, tmp_path):
+    from datetime import datetime
+    from tests.test_library import make_mov
+    assert lib.split_media
+    src = tmp_path / "dl"
+    make_photo(src / "IMG_0400.JPG", 4)                               # Live Photo: photo…
+    make_mov(src / "IMG_0400.MOV", datetime(2024, 7, 4, 15, 30))      # …and its motion clip
+    make_mov(src / "IMG_0500.MOV", datetime(2024, 7, 5, 9, 0))        # a real video
+    run_import(lib, src)
+    got = sorted(r["rel_path"] for r in lib.q("SELECT rel_path FROM files"))
+    assert got == ["2024/2024-07/Live Photo clips/IMG_0400.MOV",
+                   "2024/2024-07/Pictures/IMG_0400.JPG",
+                   "2024/2024-07/Videos/IMG_0500.MOV"]
+
+
+def test_existing_drive_can_switch_to_split_and_back(lib, tmp_path):
+    from datetime import datetime
+    from tests.test_library import make_mov
+    lib.set_meta("split_media", "0")                                  # an older drive
+    src = tmp_path / "dl"
+    make_photo(src / "IMG_0400.JPG", 4)
+    make_mov(src / "IMG_0400.MOV", datetime(2024, 7, 4, 15, 30))
+    make_mov(src / "IMG_0500.MOV", datetime(2024, 7, 5, 9, 0))
+    run_import(lib, src)
+    (lib.lib_dir / "2024" / "2024-07" / "IMG_0400.JPG.xmp").write_text("tags")
+
+    res = lib.reorganize(lib.layout, Progress(), split=True)
+    assert res["moved"] == 3 and lib.split_media
+    month = lib.lib_dir / "2024" / "2024-07"
+    assert (month / "Pictures" / "IMG_0400.JPG").exists()
+    assert (month / "Pictures" / "IMG_0400.JPG.xmp").exists()
+    assert (month / "Live Photo clips" / "IMG_0400.MOV").exists()
+    assert (month / "Videos" / "IMG_0500.MOV").exists()
+    assert sorted(p.name for p in month.iterdir()) == ["Live Photo clips", "Pictures", "Videos"]
+
+    lib.reorganize(lib.layout, Progress(), split=False)
+    assert sorted(p.name for p in month.iterdir()) == ["IMG_0400.JPG", "IMG_0400.JPG.xmp", "IMG_0400.MOV", "IMG_0500.MOV"]
+    assert lib.verify(Progress())["missing"] == []
